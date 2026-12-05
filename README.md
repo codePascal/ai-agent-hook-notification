@@ -102,6 +102,7 @@ echo '{}' | python3 "/path/to/ai-agent-hook-notification/discord_notify.py" Test
 
 You should receive a Discord message containing the agent name, event, project name, and machine hostname.
 The script does not send source code, prompts, commands, or conversation history, and disables Discord mentions.
+It requests Discord's confirmation that a message was saved (`wait=true`). Failed requests or missing confirmation return a nonzero exit code and an error on standard error, so hook runners can report delivery failures.
 
 ## Troubleshooting Codex
 
@@ -113,6 +114,7 @@ If the direct notifier test works but Codex sends no notifications:
 4. Restart Codex, send a short prompt, and check for the task-start and response-completion notifications. A direct Python test verifies webhook delivery, but does not verify Codex's hook discovery, trust, or automatic triggering.
 
 If a Windows hook reports a parser error, check the Python executable quoting described above.
+If Discord confirms delivery but you cannot find a message, check the channel selected for the webhook in **Server Settings > Integrations > Webhooks**. Messages go to that channel regardless of which project triggers the hook.
 See the [official Codex hooks documentation](https://learn.chatgpt.com/docs/hooks) for trust and configuration details.
 
 ## Notes

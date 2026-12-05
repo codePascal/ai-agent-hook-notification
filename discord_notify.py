@@ -1,6 +1,7 @@
 import json
 import sys
 import socket
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -69,8 +70,15 @@ payload = {
 }
 
 try:
+    webhook_parts = urllib.parse.urlsplit(webhook)
+    query = urllib.parse.parse_qsl(webhook_parts.query, keep_blank_values=True)
+    query = [(key, value) for key, value in query if key != "wait"]
+    query.append(("wait", "true"))
+    delivery_url = urllib.parse.urlunsplit(webhook_parts._replace(
+        query=urllib.parse.urlencode(query)
+    ))
     request = urllib.request.Request(
-        webhook,
+        delivery_url,
         data=json.dumps(payload).encode("utf-8"),
         headers={
             "Content-Type": "application/json",
@@ -79,11 +87,14 @@ try:
         method="POST"
     )
 
-    with urllib.request.urlopen(request, timeout=5):
-        pass
+    with urllib.request.urlopen(request, timeout=5) as response:
+        result = json.load(response)
+    if not isinstance(result, dict) or not result.get("id"):
+        raise RuntimeError("Discord did not confirm a saved message.")
 
 except Exception as e:
     print(f"Discord notification failed: {e}",
           file=sys.stderr)
+    sys.exit(1)
 
 print("{}")

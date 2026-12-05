@@ -47,11 +47,18 @@ If you move the clone, update your hook paths.
 These examples configure completion, approval, task-start, and subagent-completion notifications, plus question notifications for Claude Code.
 Replace every `C:/path/to/ai-agent-hook-notification` with the absolute path to your clone.
 On Linux or macOS, also replace `python` with `python3` if required.
-If Python is unavailable on the agent's `PATH`, use its absolute executable path, quoted and escaped like the script path.
+If Python is unavailable on the agent's `PATH`, use its absolute executable path.
+For Codex on Windows with PowerShell, a quoted executable needs the call operator: `& "C:/Program Files/Python/python.exe" "C:/path/to/ai-agent-hook-notification/discord_notify.py" Codex completed` (escape the quotes inside JSON).
+An executable path without spaces, such as `C:/Python314/python.exe`, can be left unquoted and works in both PowerShell and Command Prompt.
 Merge the `hooks` entries into your existing settings, preserving any other settings and hooks.
 
 - [Claude Code settings.json](examples/claude-settings.json)
-- [Codex hooks.json](examples/codex-hooks.json)
+- [Codex hooks.json using Python on PATH](examples/codex-hooks.json)
+- [Codex hooks.json for PowerShell with an absolute Python path](examples/codex-hooks.powershell.json)
+
+Use one Codex example. The PowerShell variant uses `&` to invoke a quoted executable; use it when Codex runs hooks through PowerShell, and replace `C:/path/to/python.exe` with your Python executable's absolute path. Its syntax also handles paths containing spaces. For Command Prompt, use the regular example.
+
+**Codex requires a separate trust step:** after saving or changing the hooks, open `/hooks` and review and trust all four notification hooks. The JSON alone does not enable trusted execution. Trust records are specific to your hook definitions and are not included in these examples.
 
 Task-start and subagent-completion notifications are optional: remove the `UserPromptSubmit` or `SubagentStop` entries if you do not want them.
 Subagent completion uses the same message as response completion.
@@ -95,6 +102,20 @@ echo '{}' | python3 "/path/to/ai-agent-hook-notification/discord_notify.py" Test
 
 You should receive a Discord message containing the agent name, event, project name, and machine hostname.
 The script does not send source code, prompts, commands, or conversation history, and disables Discord mentions.
+It requests Discord's confirmation that a message was saved (`wait=true`). Failed requests or missing confirmation return a nonzero exit code and an error on standard error, so hook runners can report delivery failures.
+
+## Troubleshooting Codex
+
+If the direct notifier test works but Codex sends no notifications:
+
+1. Open `/hooks` in the Codex CLI and find the entries from your user-level `hooks.json`.
+2. Review and trust each notification hook. An enabled hook can still be **untrusted** or **modified**; Codex skips it until its current definition is trusted. Editing a command requires another review.
+3. Check that hooks have not been disabled with `hooks = false` under `[features]` in `config.toml`.
+4. Restart Codex, send a short prompt, and check for the task-start and response-completion notifications. A direct Python test verifies webhook delivery, but does not verify Codex's hook discovery, trust, or automatic triggering.
+
+If a Windows hook reports a parser error, check the Python executable quoting described above.
+If Discord confirms delivery but you cannot find a message, check the channel selected for the webhook in **Server Settings > Integrations > Webhooks**. Messages go to that channel regardless of which project triggers the hook.
+See the [official Codex hooks documentation](https://learn.chatgpt.com/docs/hooks) for trust and configuration details.
 
 ## Notes
 
